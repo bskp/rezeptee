@@ -250,10 +250,35 @@ aside#sidebar {
       margin: 1em 0 0;
     }
 
+    // Zwischentitel der Suchtreffer
+    .fundort {
+      @size: 1.2;
+      position: sticky;
+      top: 0;
+
+      // Hebt das padding-right der Liste auf, umgerechnet auf die eigene Schriftgrösse.
+      margin-right: (-0.5em / @size);
+      margin-bottom: 0.3em;
+      padding: 0.1em 0.3em;
+
+      font-size: (@size * 1em);
+      font-weight: 600;
+      text-transform: uppercase;
+
+      display: block;
+      background-color: #000;
+      border-radius: 0.2em 0 0 0.2em;
+
+      &:not(:first-of-type) {
+        margin-top: 1em;
+      }
+    }
+
     li a {
       display: block;
       border-bottom: 1px solid #666;
       padding-left: 0.05em;
+      margin-left: 0.2em;
       font-weight: 400;
 
       &:hover {

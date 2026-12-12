@@ -1,11 +1,11 @@
-import React, {useContext, useEffect, useRef, useState} from "react";
+import React, {Fragment, useContext, useEffect, useRef, useState} from "react";
 import {NavLink, useNavigate} from "react-router-dom";
 import {Taglist} from "/imports/ui/Taglist";
 import {useMatomo} from "@datapunt/matomo-tracker-react";
 import {RezeptContext} from "/imports/ui/RezeptContext";
 import {useFind} from "meteor/react-meteor-data";
 import {META_TAG, Rezepte, RezeptLoaded} from "/imports/api/models/rezept";
-import {matchesSearchTerm} from "/imports/api/search";
+import {searchRezepte} from "/imports/api/search";
 
 interface SidebarProps {
   toggler: () => void,
@@ -55,12 +55,10 @@ export const Sidebar = (props: SidebarProps) => {
 
   // Meta-Seiten sind ausgeblendet — ausser man sucht ausdrücklich nach ihnen.
   const showMeta = terms.includes('#' + META_TAG);
-  let filtered = showMeta ? rezepte : rezepte.filter(rez => !rez.tagNames.includes(META_TAG))
+  const searchable = showMeta ? rezepte : rezepte.filter(rez => !rez.tagNames.includes(META_TAG))
 
-  // Jeder Begriff muss irgendwo im Rezept vorkommen.
-  for (const term of terms) {
-    filtered = filtered.filter(rez => matchesSearchTerm(rez, term));
-  }
+  const sections = searchRezepte(searchable, terms);
+  const filtered = sections.flatMap(section => section.rezepte);
 
   // Pfeil hoch/runter blättert durch die aktuell gefilterte Liste. Der Listener
   // wird nur einmal registriert; den jeweils aktuellen Stand liest er aus einem
@@ -141,12 +139,15 @@ export const Sidebar = (props: SidebarProps) => {
       <ul id="rezepte">
         {filter == '' ? introCreateNew : undefined}
         <hr/>
-        {filtered.map(rezept => {
-            return <li key={rezept._id}>
-              <NavLink to={'/' + rezept.slug} onClick={sideBarToggle}>{rezept.name}</NavLink>
-            </li>;
-          }
-        )}
+        {sections.map(({fundort, rezepte}) => <Fragment key={fundort ?? 'alle'}>
+          {fundort && <li className="fundort">{fundort}</li>}
+          {rezepte.map(rezept => {
+              return <li key={rezept._id}>
+                <NavLink to={'/' + rezept.slug} onClick={sideBarToggle}>{rezept.name}</NavLink>
+              </li>;
+            }
+          )}
+        </Fragment>)}
       </ul>
     </div>
   </aside>
