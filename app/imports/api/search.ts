@@ -31,6 +31,19 @@ export function withSearchFields<T extends { name?: string, ingredientNames?: st
   };
 }
 
+// Löst fertig getippte Tags aus dem Suchtext, also solche mit Leerschlag danach.
+// Was kein bekannter Tag ist, bleibt stehen.
+export function extractTags(text: string, knownTags: Set<string>): { tags: string[], text: string } {
+  const tags: string[] = [];
+  const rest = text.replace(/(?<!\S)#(\S+)\s+/g, (match, name: string) => {
+    const tag = name.toLowerCase();
+    if (!knownTags.has(tag)) return match;
+    tags.push(tag);
+    return '';
+  });
+  return {tags, text: rest};
+}
+
 // Tags stehen als «#tag» im Text, «#veg» findet darum schon beim Tippen
 // «#vegetarisch».
 function matchesTag(rezept: Searchable, term: string): boolean {

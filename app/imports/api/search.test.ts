@@ -1,4 +1,4 @@
-import {normalizeForSearch, searchRezepte, searchScore, withSearchFields} from "./search";
+import {extractTags, normalizeForSearch, searchRezepte, searchScore, withSearchFields} from "./search";
 import assert from "assert";
 
 const rezept = (name: string, ingredientNames: string[] = [], text = '', tagNames: string[] = []) =>
@@ -156,6 +156,27 @@ describe('Suche', () => {
     it('lässt ohne Begriff alles stehen', () => {
       assert.deepEqual(search([imText, inZutaten, imTitel], ''),
         [[undefined, ['Auflauf', 'Momos', 'Scharfer Rüeblisalat']]]);
+    });
+  });
+
+  describe('Getippte Tags', () => {
+    const known = new Set(['vegi', 'hauptgang', '24h+']);
+
+    it('löst fertige Tags aus dem Text', () => {
+      assert.deepEqual(extractTags('#vegi ', known), {tags: ['vegi'], text: ''});
+      assert.deepEqual(extractTags('salz #24h+ ', known), {tags: ['24h+'], text: 'salz '});
+      assert.deepEqual(extractTags('#Vegi ', known), {tags: ['vegi'], text: ''});
+    });
+
+    it('verträgt mehrere Tags auf einmal', () => {
+      assert.deepEqual(extractTags('#hauptgang #vegi salz', known), {tags: ['hauptgang', 'vegi'], text: 'salz'});
+      assert.deepEqual(extractTags('#vegi salz #hauptgang öl', known), {tags: ['vegi', 'hauptgang'], text: 'salz öl'});
+    });
+
+    it('lässt Angefangenes und Unbekanntes stehen', () => {
+      for (const text of ['#veg', '#vegi', '#foo salz', 'vegi ', 'c#vegi ']) {
+        assert.deepEqual(extractTags(text, known), {tags: [], text});
+      }
     });
   });
 
