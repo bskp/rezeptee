@@ -135,8 +135,11 @@ aside#sidebar {
   flex-shrink: 0;
   box-sizing: border-box;
 
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template:
+    "taglist filter" auto
+    "taglist rezepte" minmax(0, 1fr)
+    / minmax(0, 2fr) minmax(0, 3fr);
 
   font-size: 16px;
   font-family: 'Inter var', 'Inter', Helvetica, Arial, sans-serif;
@@ -157,14 +160,18 @@ aside#sidebar {
     }
   }
 
+  #filter {
+    grid-area: filter;
+  }
+
   #suchtext {
     background-color: #666;
     padding: 0.2em 0.6em 0;
-    margin: 0.5em;
+    margin: 0.5em 0.5em 0.5em 0;
     line-height: 2em;
     border-radius: 0.5em;
-    width: calc(100% - 1em);
     box-sizing: border-box;
+    width: calc(100% - 0.5em);
   }
 
   #suchtext:placeholder-shown + #clear_filter {
@@ -182,58 +189,48 @@ aside#sidebar {
     margin-left: -1.7em;
   }
 
-  #lists {
-    display: flex;
-    flex-direction: row;
-    overflow: hidden;
-  }
-
   ul#taglist {
-    overflow-y: scroll;
+    grid-area: taglist;
+    overflow: hidden scroll;
     scrollbar-width: none;
-
-    overflow-x: hidden;
-    box-sizing: border-box;
-    padding-left: 1em;
-    padding-top: 1em;
-    width: 40%;
     margin: 0;
-    padding-bottom: 1em;
+    padding: 1em 0;
 
     li a {
-      text-transform: uppercase;
-      font-weight: 600;
+      // Links etwas über den Rand hinaus, damit die gedrehte Füllung ihn ganz deckt.
+      margin: 0 0 0.15em -0.5em;
+      padding-left: 1.6em;
+      padding-right: 0.5em;
+
       font-size: 0.9em;
+      font-weight: 600;
+      text-transform: uppercase;
 
       cursor: pointer;
       -webkit-user-select: none;
-      -moz-user-select: none;
       user-select: none;
 
-      padding-left: 5em;
-      margin-left: -5em;
-      margin-bottom: 0.15em;
       border-radius: 2px;
-      padding-right: 0.5em;
-
-      transform-origin: left center;
       transform: rotate(-10deg);
+      transform-origin: left;
+      transition: background-color 0.25s;
 
       &.active {
-        background-color: hsl(0, 0%, 50%);
+        background-color: var(--tag-color);
       }
 
-      &:hover:before {
-        content: '#';
-        position: absolute;
-        margin-left: -0.8em;
+      // Nur mit Maus: Auf Touchgeräten bliebe der Hover nach dem Antippen hängen.
+      @media (hover: hover) {
+        &:hover {
+          background-color: var(--tag-color);
+          transition: background-color 0s;
+        }
       }
     }
   }
 
-  // taglist
-
   ul#rezepte {
+    grid-area: rezepte;
     overflow-y: scroll;
     scrollbar-width: thin;
     scrollbar-color: rgb(255 255 255 / 0.3) transparent;
@@ -242,7 +239,6 @@ aside#sidebar {
     margin: 0;
     padding-right: 0.5em;
     letter-spacing: -0.03em;
-    width: 60%;
     padding-bottom: 1em;
 
     hr {
@@ -250,10 +246,102 @@ aside#sidebar {
       margin: 1em 0 0;
     }
 
+    // Selektierte Tags, schweben über der Liste
+    #tagfilter {
+      position: sticky;
+      top: 0;
+      overflow: clip;
+      z-index: 1;
+
+      margin-right: -0.5em;
+      padding-top: 1em;
+
+      li {
+        padding: 0.1em 0.3em;
+
+        font-size: 1.2em;
+        font-weight: 600;
+        text-transform: uppercase;
+
+        border-radius: 0.2em 0 0 0.2em;
+
+        transform: rotate(-8deg);
+        transform-origin: left top;
+        width: 100%;
+        cursor: pointer;
+
+        &:not(:first-of-type) {
+          margin-top: 0.2em;
+        }
+
+        // Kreuz wie bei #clear_filter, schiebt beim Hover den Namen zur Seite.
+        @media (hover: hover) {
+          &::before {
+            content: '×';
+            display: inline-block;
+            width: 0;
+            opacity: 0;
+            font-size: 1.6em;
+            font-weight: normal;
+            line-height: 0.4;
+            vertical-align: -0.05em;
+            transition: width 0.10s, opacity 0.10s;
+          }
+
+          &:hover::before {
+            width: 0.85em;
+            opacity: 1;
+          }
+        }
+      }
+    }
+
+    // Zwischentitel der Suchtreffer
+    .fundort {
+      @size: 1.2;
+      position: sticky;
+      top: 0;
+
+      // Hebt das padding-right der Liste auf, umgerechnet auf die eigene Schriftgrösse.
+      margin-right: (-0.5em / @size);
+      margin-bottom: 0.3em;
+      padding: 0.1em 0.3em;
+
+      font-size: (@size * 1em);
+      font-weight: 600;
+      text-transform: uppercase;
+
+      display: block;
+      background-color: #000;
+      border-radius: 0.2em 0 0 0.2em;
+
+      &:not(:first-of-type) {
+        margin-top: 1em;
+      }
+    }
+
+    // Unter den schwebenden Tags kleben statt dahinter: deren Abstand nach oben,
+    // plus pro Tag eine Zeile mit Innen- und Aussenabstand.
+    #tagfilter ~ .fundort {
+      top: ~"calc(1.5em + var(--tags) * (1lh + 0.4em))";
+    }
+
+    // Wenn Suchtext und Tags nichts übrig lassen
+    .leer {
+      padding-left: 0.25em;
+      color: #aaa;
+
+      p {
+        margin: 1em 0 0;
+        font-style: italic;
+      }
+    }
+
     li a {
       display: block;
       border-bottom: 1px solid #666;
       padding-left: 0.05em;
+      margin-left: 0.2em;
       font-weight: 400;
 
       &:hover {

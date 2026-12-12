@@ -6,7 +6,7 @@ import {useFind} from "meteor/react-meteor-data";
 
 interface TaglistProps {
   activeTags?: string[],
-  togglerCallbackFactory: (tag: string) => (addTerms: boolean) => void
+  onToggle: (tag: string) => void
 }
 
 export const Taglist = (props: TaglistProps) => {
@@ -30,16 +30,19 @@ export const Taglist = (props: TaglistProps) => {
   return <ul id="taglist" >
         {tags.map(tag => {
           const active = props.activeTags?.includes(tag) ? 'active' : undefined;
-          const bgColor = active ? 'hsl(' + hash(tag) + ',30%,50%)' : undefined
           return <li key={tag} className={active}>
-            <a onClick={(event) => props.togglerCallbackFactory(tag)(event.shiftKey)}
+            <a onClick={() => props.onToggle(tag)}
                className={active}
                title={tagInfo[tag]}
-               style={{backgroundColor: bgColor}}
+               style={{'--tag-color': tagColor(tag)} as React.CSSProperties}
             >{tag}</a>
           </li>
         })}
       </ul>
+}
+
+export function tagColor(tag: string) {
+  return 'hsl(' + hash(tag) + ',30%,50%)';
 }
 
 function hash(str) {

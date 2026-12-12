@@ -1,11 +1,11 @@
-import React, {useContext, useEffect, useRef, useState} from "react";
+import React, {Fragment, useContext, useEffect, useRef, useState} from "react";
 import {NavLink, useNavigate} from "react-router-dom";
-import {Taglist} from "/imports/ui/Taglist";
+import {tagColor, Taglist} from "/imports/ui/Taglist";
 import {useMatomo} from "@datapunt/matomo-tracker-react";
 import {RezeptContext} from "/imports/ui/RezeptContext";
 import {useFind} from "meteor/react-meteor-data";
 import {META_TAG, Rezepte, RezeptLoaded} from "/imports/api/models/rezept";
-import {matchesSearchTerm} from "/imports/api/search";
+import {extractTags, searchRezepte} from "/imports/api/search";
 
 interface SidebarProps {
   toggler: () => void,
@@ -16,6 +16,7 @@ export const Sidebar = (props: SidebarProps) => {
   const rezepte = useFind(() => Rezepte.find({active: true}, {sort: {name: 1}})) as RezeptLoaded[];
 
   const [filter, setFilter] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
   const {trackSiteSearch} = useMatomo();
   const rezeptContext = useContext(RezeptContext);
   const activeTags = rezeptContext?.tagNames ?? [];
@@ -24,19 +25,17 @@ export const Sidebar = (props: SidebarProps) => {
   const input = useRef<HTMLInputElement>(null)
   const sideBarToggle = () => props.toggler();
 
-  function getFilterTogglingCallback(term: string) {
-    return (addTerms: boolean) => setFilter(filter => {
-      if (filter.includes(term)) {
-        return filter
-          .replaceAll(term, " ")
-          .replaceAll(/#? +/g, " ")
-          .trim();
-      }
-      if (!addTerms) {
-        return "#" + term.trim()
-      }
-      return (filter.trim() + " #" + term).trim()
-    });
+  const knownTags = new Set(rezepte.flatMap(rez => rez.tagNames));
+
+  function toggleTag(tag: string) {
+    setTags(tags => tags.includes(tag) ? tags.filter(t => t !== tag) : [...tags, tag]);
+  }
+
+  // Fertig getippte Tags wandern aus dem Suchfeld zu den gewählten.
+  function applyInput(text: string) {
+    const typed = extractTags(text, knownTags);
+    setTags(tags => [...new Set([...tags, ...typed.tags])]);
+    setFilter(typed.text);
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -45,22 +44,25 @@ export const Sidebar = (props: SidebarProps) => {
       event.currentTarget.blur();
       event.preventDefault();
     }
+    if (event.key == 'Enter' && filter !== '') {
+      applyInput(filter.trimEnd() + ' ');
+    }
   }
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
-    setFilter(event.currentTarget.value);
+    applyInput(event.currentTarget.value);
   }
 
   const terms = filter.toLowerCase().split(" ").filter(term => term !== '');
 
   // Meta-Seiten sind ausgeblendet — ausser man sucht ausdrücklich nach ihnen.
-  const showMeta = terms.includes('#' + META_TAG);
-  let filtered = showMeta ? rezepte : rezepte.filter(rez => !rez.tagNames.includes(META_TAG))
+  const showMeta = tags.includes(META_TAG) || terms.includes('#' + META_TAG);
+  const searchable = rezepte
+    .filter(rez => showMeta || !rez.tagNames.includes(META_TAG))
+    .filter(rez => tags.every(tag => rez.tagNames.includes(tag)));
 
-  // Jeder Begriff muss irgendwo im Rezept vorkommen.
-  for (const term of terms) {
-    filtered = filtered.filter(rez => matchesSearchTerm(rez, term));
-  }
+  const sections = searchRezepte(searchable, terms);
+  const filtered = sections.flatMap(section => section.rezepte);
 
   // Pfeil hoch/runter blättert durch die aktuell gefilterte Liste. Der Listener
   // wird nur einmal registriert; den jeweils aktuellen Stand liest er aus einem
@@ -103,11 +105,11 @@ export const Sidebar = (props: SidebarProps) => {
   }, []);
 
   const handleBlur = () => {
-    if (!filter) {
+    if (!filter && tags.length === 0) {
       return;
     }
     trackSiteSearch({
-      keyword: filter,
+      keyword: [...tags.map(tag => '#' + tag), filter].join(' ').trim(),
       category: '',
       count: filtered.length
     })
@@ -136,19 +138,33 @@ export const Sidebar = (props: SidebarProps) => {
         input.current?.focus()
       }} id="clear_filter">×</span>
     </div>
-    <div id="lists">
-      <Taglist activeTags={activeTags} togglerCallbackFactory={getFilterTogglingCallback}/>
-      <ul id="rezepte">
-        {filter == '' ? introCreateNew : undefined}
-        <hr/>
-        {filtered.map(rezept => {
+    <Taglist activeTags={activeTags} onToggle={toggleTag}/>
+    <ul id="rezepte" style={{'--tags': tags.length} as React.CSSProperties}>
+      {tags.length > 0 && <ul id="tagfilter">
+        {tags.map(tag =>
+          <li key={tag} style={{backgroundColor: tagColor(tag)}} onClick={() => toggleTag(tag)}>{tag}</li>
+        )}
+      </ul>}
+      {filter == '' && tags.length === 0 ? introCreateNew : undefined}
+      <hr/>
+      {sections.map(({fundort, rezepte}) => <Fragment key={fundort ?? 'alle'}>
+        {fundort && <li className="fundort">{fundort}</li>}
+        {rezepte.map(rezept => {
             return <li key={rezept._id}>
               <NavLink to={'/' + rezept.slug} onClick={sideBarToggle}>{rezept.name}</NavLink>
             </li>;
           }
         )}
-      </ul>
-    </div>
+      </Fragment>)}
+      {filtered.length === 0 && (terms.length > 0 || tags.length > 0) &&
+        <li className="leer">
+          Dazu gibt's noch kein Rezept.
+          {tags.length > 0 &&
+            <p>Entferne Schlagwort-Filter, indem du darauf klickst.</p>}
+          {terms.length > 0 &&
+            <p>Die Suche schnell löschen: Escape!</p>}
+        </li>}
+    </ul>
   </aside>
 }
 

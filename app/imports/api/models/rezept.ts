@@ -3,7 +3,7 @@ import {Node} from "unist";
 import {getCollections, getIngredients, getTags, getTitle, markdownToAst} from "/imports/api/document";
 import slug from 'slug';
 import {Mongo} from "meteor/mongo";
-import {Searchable, withSearchText} from "/imports/api/search";
+import {Searchable, withSearchFields} from "/imports/api/search";
 
 export const CURRENT_PARSER_VERSION = 1;
 
@@ -63,9 +63,9 @@ export const parse = (rezept: RezeptStored): RezeptParsed => {
 
 export type RezeptLoaded = RezeptStored & Searchable;
 
-// Der Suchtext wird beim Laden dazugerechnet statt gespeichert: Er würde jedes
-// Rezept in der DB und auf der Leitung ungefähr verdoppeln.
+// Die Suchfelder werden beim Laden dazugerechnet statt gespeichert: Sie würden
+// jedes Rezept in der DB und auf der Leitung ungefähr verdoppeln.
 export const Rezepte = new Mongo.Collection<RezeptStored, RezeptLoaded>("rezepte", {
-  transform: withSearchText
+  transform: withSearchFields
 });
 export const Spaces = new Mongo.Collection<{ _id: string, count: number }>("spaces");
