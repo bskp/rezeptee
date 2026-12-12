@@ -30,7 +30,7 @@ export const Taglist = (props: TaglistProps) => {
   return <ul id="taglist" >
         {tags.map(tag => {
           const active = props.activeTags?.includes(tag) ? 'active' : undefined;
-          const bgColor = active ? 'hsl(' + hash(tag) + ',30%,50%)' : undefined
+          const bgColor = active ? tagColor(tag) : undefined
           return <li key={tag} className={active}>
             <a onClick={(event) => props.togglerCallbackFactory(tag)(event.shiftKey)}
                className={active}
@@ -40,6 +40,10 @@ export const Taglist = (props: TaglistProps) => {
           </li>
         })}
       </ul>
+}
+
+export function tagColor(tag: string) {
+  return 'hsl(' + hash(tag) + ',30%,50%)';
 }
 
 function hash(str) {

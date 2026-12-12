@@ -1,6 +1,6 @@
 import React, {Fragment, useContext, useEffect, useRef, useState} from "react";
 import {NavLink, useNavigate} from "react-router-dom";
-import {Taglist} from "/imports/ui/Taglist";
+import {tagColor, Taglist} from "/imports/ui/Taglist";
 import {useMatomo} from "@datapunt/matomo-tracker-react";
 import {RezeptContext} from "/imports/ui/RezeptContext";
 import {useFind} from "meteor/react-meteor-data";
@@ -56,6 +56,10 @@ export const Sidebar = (props: SidebarProps) => {
   // Meta-Seiten sind ausgeblendet — ausser man sucht ausdrücklich nach ihnen.
   const showMeta = terms.includes('#' + META_TAG);
   const searchable = showMeta ? rezepte : rezepte.filter(rez => !rez.tagNames.includes(META_TAG))
+
+  // Nur fertig getippte Tags: «#veg» ist noch keiner, «#vegi» schon.
+  const selectedTags = [...new Set(terms.filter(term => term.startsWith('#')).map(term => term.substring(1)))]
+    .filter(tag => rezepte.some(rez => rez.tagNames.includes(tag)));
 
   const sections = searchRezepte(searchable, terms);
   const filtered = sections.flatMap(section => section.rezepte);
@@ -136,7 +140,10 @@ export const Sidebar = (props: SidebarProps) => {
     </div>
     <div id="lists">
       <Taglist activeTags={activeTags} togglerCallbackFactory={getFilterTogglingCallback}/>
-      <ul id="rezepte">
+      <ul id="rezepte" style={{'--tags': selectedTags.length} as React.CSSProperties}>
+        {selectedTags.length > 0 && <ul id="tagfilter">
+          {selectedTags.map(tag => <li key={tag} style={{backgroundColor: tagColor(tag)}}>{tag}</li>)}
+        </ul>}
         {filter == '' ? introCreateNew : undefined}
         <hr/>
         {sections.map(({fundort, rezepte}) => <Fragment key={fundort ?? 'alle'}>

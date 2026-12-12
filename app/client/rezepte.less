@@ -250,6 +250,35 @@ aside#sidebar {
       margin: 1em 0 0;
     }
 
+    // Selektierte Tags, schweben über der Liste
+    #tagfilter {
+      position: sticky;
+      top: 0;
+      overflow: clip;
+      z-index: 1;
+
+      margin-right: -0.5em;
+      padding-top: 1em;
+
+      li {
+        padding: 0.1em 0.3em;
+
+        font-size: 1.2em;
+        font-weight: 600;
+        text-transform: uppercase;
+
+        border-radius: 0.2em 0 0 0.2em;
+
+        transform: rotate(-8deg);
+        transform-origin: left top;
+        width: 100%;
+
+        &:not(:first-of-type) {
+          margin-top: 0.2em;
+        }
+      }
+    }
+
     // Zwischentitel der Suchtreffer
     .fundort {
       @size: 1.2;
@@ -272,6 +301,12 @@ aside#sidebar {
       &:not(:first-of-type) {
         margin-top: 1em;
       }
+    }
+
+    // Unter den schwebenden Tags kleben statt dahinter: deren Abstand nach oben,
+    // plus pro Tag eine Zeile mit Innen- und Aussenabstand.
+    #tagfilter ~ .fundort {
+      top: ~"calc(1.5em + var(--tags) * (1lh + 0.4em))";
     }
 
     li a {
