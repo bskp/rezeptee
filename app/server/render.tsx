@@ -1,7 +1,6 @@
 import React from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {MemoryRouter} from "react-router-dom";
-import {Meteor} from "meteor/meteor";
 import {onPageLoad} from "meteor/server-render";
 import {WebApp} from "meteor/webapp";
 import {META_TAG, parse, Rezepte, RezeptStored, START_TAG} from "/imports/api/models/rezept";
@@ -136,7 +135,7 @@ onPageLoad(async sink => {
     page = EMPTY_PAGE;
   }
 
-  // Zum Vergleichen: ?ssr=0 schaltet das Server-Rendering lokal ab.
+  // Zum Vergleichen: ?ssr=0 schaltet das Server-Rendering ab.
   if (url.query.ssr === '0') {
     page = EMPTY_PAGE;
   }
