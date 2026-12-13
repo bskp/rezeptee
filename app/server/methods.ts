@@ -22,6 +22,11 @@ Meteor.publish('rezeptVersions', function (lineage: string) {
 
 Meteor.publish('files.imgs.all', () => Imgs.find().cursor);
 
+// Der Browser schickt beim Löschen einen beliebigen Filter mit, und {} träfe
+// alle Bilder samt Dateien. Der Editor löscht immer nur eines aufs Mal.
+// @ts-ignore Fehlt in den Typen des Pakets.
+Imgs.onBeforeRemove = async imgs => (await imgs.fetchAsync()).length === 1;
+
 Meteor.publish('spaces', async function () {
   const counts: {[key: string]: Set<string>} = {};
 
