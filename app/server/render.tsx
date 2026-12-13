@@ -3,6 +3,7 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {MemoryRouter} from "react-router-dom";
 import {Meteor} from "meteor/meteor";
 import {onPageLoad} from "meteor/server-render";
+import {WebApp} from "meteor/webapp";
 import {META_TAG, parse, Rezepte, RezeptStored, START_TAG} from "/imports/api/models/rezept";
 import {renderMdast} from "/imports/api/render_mdast/render";
 import {activeInSpace, spaceFromHostname} from "/imports/api/space";
@@ -108,6 +109,15 @@ async function renderPage(path: string, space: string | null, factor: number): P
 
 // «</script>» im Rezepttext darf das umgebende Element nicht schliessen.
 const toScriptJson = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
+
+// Wer den Link hat, darf mitlesen, in Suchmaschinen gehört die Sammlung nicht.
+// public/robots.txt hält anständige Crawler ganz fern. Der Header gilt für jene,
+// die trotzdem kommen, und deckt auch die Bilder ab.
+// @ts-ignore
+WebApp.rawHandlers.use((_req, res, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  next();
+});
 
 onPageLoad(async sink => {
   // Den Typen des Pakets fehlt «request».

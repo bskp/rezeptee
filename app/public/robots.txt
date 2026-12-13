@@ -1,0 +1,3 @@
+# Private Rezeptsammlung, bitte nicht durchsuchen.
+User-agent: *
+Disallow: /
