@@ -2,23 +2,12 @@ import {Meteor} from "meteor/meteor";
 import { WebApp } from 'meteor/webapp';
 import {CURRENT_PARSER_VERSION, parse, Rezepte, RezeptParsed} from "/imports/api/models/rezept";
 import {Imgs} from "/imports/api/models/imgs";
+import {activeInSpace} from "/imports/api/space";
 import "./imgs-processing";
+import "./render";
 
 Meteor.publish('rezepte', (collectionName: string | null) =>
-  (collectionName !== null && collectionName !== undefined) ?
-    Rezepte.find({
-      active: true,
-      collections: collectionName
-    })
-    :
-    Rezepte.find({
-      active: true,
-      $or: [
-        {collections: {$exists: false}},
-        {collections: {$size: 0}},
-        {collections: 'global'}
-      ]
-    })
+  Rezepte.find(activeInSpace(collectionName ?? null))
 );
 
 // Versionsverlauf eines einzelnen Rezepts. Bewusst eng geschnitten: früher

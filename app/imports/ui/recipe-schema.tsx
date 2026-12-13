@@ -3,6 +3,7 @@ import React, {useRef} from "react";
 import {Image} from "./Images";
 import {Link} from "react-router-dom";
 import {ItemQuantity} from "/imports/ui/ItemQuantity";
+import {Meteor} from "meteor/meteor";
 
 const List = ({children, data, attributes = {}}) => data.ordered
   ? <ol start={data.start} {...attributes}>{children}</ol>
@@ -10,7 +11,9 @@ const List = ({children, data, attributes = {}}) => data.ordered
 
 const isExternalURL = (url) => {
   try {
-    return new URL(url, location.origin).origin !== location.origin;
+    // Auf dem Server gibt es kein location.
+    const {origin} = new URL(Meteor.isClient ? location.origin : Meteor.absoluteUrl());
+    return new URL(url, origin).origin !== origin;
   } catch {
     // Unparsbare URL (z.B. "http://"). Als externen Link ausgeben — ein
     // inertes <a> ist harmlos, der Router würde daran ersticken.

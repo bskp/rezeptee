@@ -1,22 +1,19 @@
 // @ts-ignore
 import {useFind, useSubscribe} from "meteor/react-meteor-data";
-import React, {TouchEventHandler, useEffect, useRef, useState} from "react";
+import React, {TouchEventHandler, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {Sidebar} from "/imports/ui/Sidebar";
 import {Link, Outlet, useLocation, useParams} from "react-router-dom";
 import {RezeptContext} from "./RezeptContext";
 import {ErrorBoundary} from "./ErrorBoundary";
 import {parse, Rezepte, RezeptParsed, RezeptStored, START_TAG} from "/imports/api/models/rezept";
+import {spaceFromHostname} from "/imports/api/space";
+import {discardServerRezept, discardServerScrollTop, getServerRezept, getServerScrollTop} from "./serverRendered";
 
 type ContentWrapperProps = {
   allowSwipe: boolean;
 };
 
-export const getSubdomain = () => {
-  const chunks = window.location.hostname.split('.');
-  if (chunks.length == 3 && chunks[1] == 'rezept' && chunks[2] == 'ee') return chunks[0];
-  if (chunks.length == 2 && chunks[1] == 'localhost') return chunks[0];
-  return null;
-}
+export const getSubdomain = () => spaceFromHostname(window.location.hostname);
 
 export const ContentWrapper = (props: ContentWrapperProps) => {
   const rezepteLoading = useSubscribe('rezepte', getSubdomain());
@@ -82,7 +79,18 @@ export const ContentWrapper = (props: ContentWrapperProps) => {
     ref.current.style.transform = baseTransform;
   };
 
-  const [rezept, setRezept] = useState<RezeptParsed | undefined>(undefined);
+  const params = useParams();
+  const location = useLocation();
+  const slug = params.slug;
+
+  const [rezept, setRezept] = useState<RezeptParsed | undefined>(() => getServerRezept(slug));
+
+  const [serverScrollTop] = useState(getServerScrollTop);
+  useLayoutEffect(() => {
+    discardServerScrollTop();
+    if (ref.current && serverScrollTop > 0) ref.current.scrollTop = serverScrollTop;
+  }, [serverScrollTop]);
+
   const setRezeptWithEffect: React.Dispatch<RezeptParsed> = (current) => {
     setRezept(previous => {
       if (previous?.slug !== current.slug) {
@@ -93,10 +101,6 @@ export const ContentWrapper = (props: ContentWrapperProps) => {
       return current;
     });
   };
-
-  const params = useParams();
-  const location = useLocation();
-  const slug = params.slug;
 
   // Ohne Slug sind wir auf der Startseite: dort zählt nicht ein bestimmter
   // Name, sondern das mit START_TAG markierte Rezept der Sammlung.
@@ -110,9 +114,10 @@ export const ContentWrapper = (props: ContentWrapperProps) => {
   useEffect(() => {
     if (rezepteLoading()) {
       const placeholder = slug ?? getSubdomain() ?? 'rezept.ee';
-      setRezept(parse({markdown: `${placeholder}\n======\n\n`} as RezeptStored));
+      setRezept(getServerRezept(slug) ?? parse({markdown: `${placeholder}\n======\n\n`} as RezeptStored));
       return;
     }
+    discardServerRezept();
     if (rezeptStored === undefined) {
       setRezept(undefined);
       return;

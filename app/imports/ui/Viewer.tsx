@@ -6,7 +6,9 @@ import {RezeptContext} from "/imports/ui/RezeptContext";
 import {renderMdast} from "/imports/api/render_mdast/render";
 import {useWakeLock} from "/imports/ui/useWakeLock";
 
-const FACTOR_PARAM_NAME = 'faktor';
+export const FACTOR_PARAM_NAME = 'faktor';
+
+export const parseFactor = (param: string | null | undefined) => Number.parseFloat(param ?? "1");
 
 export const FactorContext =
   React.createContext<{factor: number, setFactor: Dispatch<SetStateAction<number>>}>({factor: 1, setFactor: () => {} })
@@ -32,7 +34,7 @@ export const Viewer = ()=> {
       return currentParams;
     });
   }
-  const factor = Number.parseFloat(queryParams.get(FACTOR_PARAM_NAME) ?? "1")
+  const factor = parseFactor(queryParams.get(FACTOR_PARAM_NAME))
   const factorValue = {factor, setFactor}
 
   if (rezept === undefined) {
