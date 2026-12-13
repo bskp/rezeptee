@@ -1,6 +1,6 @@
 import React, {Fragment, useContext, useEffect, useRef, useState} from "react";
 import {NavLink, useNavigate} from "react-router-dom";
-import {tagColor, Taglist} from "/imports/ui/Taglist";
+import {tagColor, Taglist, useTagInfo} from "/imports/ui/Taglist";
 import {useMatomo} from "@datapunt/matomo-tracker-react";
 import {RezeptContext} from "/imports/ui/RezeptContext";
 import {useFind} from "meteor/react-meteor-data";
@@ -17,6 +17,7 @@ export const Sidebar = (props: SidebarProps) => {
 
   const [filter, setFilter] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const tagInfo = useTagInfo();
   const {trackSiteSearch} = useMatomo();
   const rezeptContext = useContext(RezeptContext);
   const activeTags = rezeptContext?.tagNames ?? [];
@@ -137,14 +138,20 @@ export const Sidebar = (props: SidebarProps) => {
         setFilter('')
         input.current?.focus()
       }} id="clear_filter">×</span>
-    </div>
-    <Taglist activeTags={activeTags} onToggle={toggleTag}/>
-    <ul id="rezepte" style={{'--tags': tags.length} as React.CSSProperties}>
+
       {tags.length > 0 && <ul id="tagfilter">
         {tags.map(tag =>
-          <li key={tag} style={{backgroundColor: tagColor(tag)}} onClick={() => toggleTag(tag)}>{tag}</li>
+          <Fragment key={tag}>
+            <li style={{backgroundColor: tagColor(tag)}} onClick={() => toggleTag(tag)}>
+              {tag}
+            </li>
+            {tagInfo[tag] && <p>{tagInfo[tag]}</p>}
+          </Fragment>
         )}
       </ul>}
+    </div>
+    <Taglist activeTags={activeTags} onToggle={toggleTag}/>
+    <ul id="rezepte">
       {filter == '' && tags.length === 0 ? introCreateNew : undefined}
       <hr/>
       {sections.map(({fundort, rezepte}) => <Fragment key={fundort ?? 'alle'}>
@@ -157,13 +164,13 @@ export const Sidebar = (props: SidebarProps) => {
         )}
       </Fragment>)}
       {filtered.length === 0 && (terms.length > 0 || tags.length > 0) &&
-        <li className="leer">
-          Dazu gibt's noch kein Rezept.
-          {tags.length > 0 &&
-            <p>Entferne Schlagwort-Filter, indem du darauf klickst.</p>}
-          {terms.length > 0 &&
-            <p>Die Suche schnell löschen: Escape!</p>}
-        </li>}
+          <li className="leer">
+              Dazu gibt's noch kein Rezept.
+            {tags.length > 0 &&
+                <p>Entferne Schlagwort-Filter, indem du darauf klickst.</p>}
+            {terms.length > 0 &&
+                <p>Die Suche schnell löschen: Escape!</p>}
+          </li>}
     </ul>
   </aside>
 }

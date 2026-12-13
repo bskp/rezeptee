@@ -19,7 +19,8 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);}
+  --safe-left: env(safe-area-inset-left, 0px);
+}
 
 html {
   height: 100%;
@@ -148,6 +149,9 @@ aside#sidebar {
   padding: var(--safe-top) 0 var(--safe-bottom) var(--safe-left);
   margin: 0;
 
+  // So weit ragen gewählte Tags und Zwischentitel in die Tagspalte hinein.
+  @ueberhang: 0.8em;
+
   li a {
     display: inline-block;
     line-height: 1.5;
@@ -160,6 +164,69 @@ aside#sidebar {
 
   #filter {
     grid-area: filter;
+
+    // Selektierte Tags
+    #tagfilter {
+      overflow: clip;
+      margin: 0 0 -2em -@ueberhang;
+      padding: 1em 0 0.5em;
+      letter-spacing: -0.03em;
+
+      li {
+        padding: 0.1em 0.3em;
+
+        font-size: 1.2em;
+        font-weight: 600;
+        text-transform: uppercase;
+
+        // Buchzeichen wie in #taglist, aber vom rechten Rand her: Kerbe links.
+        @kerbe: 0.4em;
+        padding-left: 0.4em + @kerbe;
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, @kerbe 50%);
+
+        transform: rotate(-8deg);
+        transform-origin: left top;
+        width: 100%;
+        cursor: pointer;
+
+        &:not(:first-of-type) {
+          margin-top: 0.2em;
+        }
+
+        // Kreuz wie bei #clear_filter, schiebt beim Hover den Namen zur Seite.
+        @media (hover: hover) {
+          &::before {
+            content: '×';
+            display: inline-block;
+            width: 0;
+            opacity: 0;
+            font-size: 1.6em;
+            font-weight: normal;
+            line-height: 0.4;
+            vertical-align: -0.05em;
+            transition: width 0.10s, opacity 0.10s;
+          }
+
+          &:hover::before {
+            width: 0.85em;
+            opacity: 1;
+          }
+        }
+      }
+
+      p {
+        font-style: italic;
+        font-size: 0.9em;
+        text-align: right;
+        margin-right: 0.5em;
+        margin-top: 0.2em;
+        margin-left: 1em;
+        transform: rotate(-8deg);
+        transform-origin: left;
+        text-wrap: balance;
+        user-select: none;
+      }
+    }
   }
 
   #suchtext {
@@ -238,9 +305,7 @@ aside#sidebar {
     scrollbar-color: rgb(255 255 255 / 0.3) transparent;
 
     // Die Liste reicht unsichtbar in die Tagspalte hinein, weil sie als
-    // Scrollcontainer sonst die Spitzen der Buchzeichen (#tagfilter) abschneidet.
-    @ueberhang: 0.8em;
-
+    // Scrollcontainer sonst die Spitzen der Zwischentitel (.fundort) abschneidet.
     box-sizing: border-box;
     margin: 0 0 0 -@ueberhang;
     padding-left: @ueberhang;
@@ -251,60 +316,6 @@ aside#sidebar {
     hr {
       border: none;
       margin: 1em 0 0;
-    }
-
-    // Selektierte Tags, schweben über der Liste
-    #tagfilter {
-      position: sticky;
-      top: 0;
-      overflow: clip;
-      z-index: 1;
-
-      margin-left: -@ueberhang;
-      margin-right: -0.5em;
-      padding-top: 1em;
-
-      li {
-        padding: 0.1em 0.3em;
-
-        font-size: 1.2em;
-        font-weight: 600;
-        text-transform: uppercase;
-
-        // Buchzeichen wie in #taglist, aber vom rechten Rand her: Kerbe links.
-        @kerbe: 0.4em;
-        padding-left: 0.4em + @kerbe;
-        clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, @kerbe 50%);
-
-        transform: rotate(-8deg);
-        transform-origin: left top;
-        width: 100%;
-        cursor: pointer;
-
-        &:not(:first-of-type) {
-          margin-top: 0.2em;
-        }
-
-        // Kreuz wie bei #clear_filter, schiebt beim Hover den Namen zur Seite.
-        @media (hover: hover) {
-          &::before {
-            content: '×';
-            display: inline-block;
-            width: 0;
-            opacity: 0;
-            font-size: 1.6em;
-            font-weight: normal;
-            line-height: 0.4;
-            vertical-align: -0.05em;
-            transition: width 0.10s, opacity 0.10s;
-          }
-
-          &:hover::before {
-            width: 0.85em;
-            opacity: 1;
-          }
-        }
-      }
     }
 
     // Zwischentitel der Suchtreffer
@@ -333,12 +344,6 @@ aside#sidebar {
       &:not(:first-of-type) {
         margin-top: 1em;
       }
-    }
-
-    // Unter den schwebenden Tags kleben statt dahinter: deren Abstand nach oben,
-    // plus pro Tag eine Zeile mit Innen- und Aussenabstand.
-    #tagfilter ~ .fundort {
-      top: ~"calc(1.5em + var(--tags) * (1lh + 0.4em))";
     }
 
     // Wenn Suchtext und Tags nichts übrig lassen

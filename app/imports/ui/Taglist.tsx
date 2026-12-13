@@ -1,12 +1,29 @@
-import React from "react";
+import React, {useMemo} from "react";
 import {visit} from "unist-util-visit";
 import {toString} from "mdast-util-to-string";
-import {HIDDEN_TAGS, parse, Rezepte} from "/imports/api/models/rezept";
+import {markdownToAst} from "/imports/api/document";
+import {HIDDEN_TAGS, Rezepte} from "/imports/api/models/rezept";
 import {useFind} from "meteor/react-meteor-data";
 
 interface TaglistProps {
   activeTags?: string[],
   onToggle: (tag: string) => void
+}
+
+// Die Beschreibungen stehen im Rezept «Tags», als Liste mit «tag: Beschreibung».
+export function useTagInfo(): Record<string, string> {
+  const markdown = useFind(() => Rezepte.find({slug: 'tags', active: true}))[0]?.markdown;
+
+  return useMemo(() => {
+    const tagInfo: Record<string, string> = {};
+    if (markdown !== undefined) {
+      visit(markdownToAst(markdown), 'listItem', node => {
+        const [tag, ...description] = toString(node).split(':');
+        tagInfo[tag.trim().toLowerCase()] = description.join(':').trim();
+      });
+    }
+    return tagInfo;
+  }, [markdown]);
 }
 
 export const Taglist = (props: TaglistProps) => {
@@ -16,16 +33,7 @@ export const Taglist = (props: TaglistProps) => {
     .filter((tag, i, self) => i === self.indexOf(tag))
     .sort((a, b) => a.localeCompare(b));
 
-  const tagInfoRecipe = Rezepte.findOne({slug: 'tags'});
-
-  const tagInfo = {};
-  if (tagInfoRecipe !== undefined) {
-    const parsed = parse(tagInfoRecipe);
-    visit(parsed.mdast, 'listItem', node => {
-      const [tag, description=''] = toString(node).split(':', 2)
-      tagInfo[tag] = description
-    })
-  }
+  const tagInfo = useTagInfo();
 
   return <ul id="taglist" >
         {tags.map(tag => {
