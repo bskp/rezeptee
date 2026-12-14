@@ -2,23 +2,12 @@ import {Meteor} from "meteor/meteor";
 import { WebApp } from 'meteor/webapp';
 import {CURRENT_PARSER_VERSION, parse, Rezepte, RezeptParsed} from "/imports/api/models/rezept";
 import {Imgs} from "/imports/api/models/imgs";
+import {activeInSpace} from "/imports/api/space";
 import "./imgs-processing";
+import "./render";
 
 Meteor.publish('rezepte', (collectionName: string | null) =>
-  (collectionName !== null && collectionName !== undefined) ?
-    Rezepte.find({
-      active: true,
-      collections: collectionName
-    })
-    :
-    Rezepte.find({
-      active: true,
-      $or: [
-        {collections: {$exists: false}},
-        {collections: {$size: 0}},
-        {collections: 'global'}
-      ]
-    })
+  Rezepte.find(activeInSpace(collectionName ?? null))
 );
 
 // Versionsverlauf eines einzelnen Rezepts. Bewusst eng geschnitten: früher
@@ -32,6 +21,11 @@ Meteor.publish('rezeptVersions', function (lineage: string) {
 });
 
 Meteor.publish('files.imgs.all', () => Imgs.find().cursor);
+
+// Der Browser schickt beim Löschen einen beliebigen Filter mit, und {} träfe
+// alle Bilder samt Dateien. Der Editor löscht immer nur eines aufs Mal.
+// @ts-ignore Fehlt in den Typen des Pakets.
+Imgs.onBeforeRemove = async imgs => (await imgs.fetchAsync()).length === 1;
 
 Meteor.publish('spaces', async function () {
   const counts: {[key: string]: Set<string>} = {};
