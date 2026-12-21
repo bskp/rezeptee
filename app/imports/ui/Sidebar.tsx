@@ -28,8 +28,12 @@ export const Sidebar = (props: SidebarProps) => {
 
   const knownTags = new Set(rezepte.flatMap(rez => rez.tagNames));
 
-  function toggleTag(tag: string) {
-    setTags(tags => tags.includes(tag) ? tags.filter(t => t !== tag) : [...tags, tag]);
+  function toggleTag(tag: string, add: boolean = true) {
+    if (add) {
+      setTags(tags => tags.includes(tag) ? tags.filter(t => t !== tag) : [...tags, tag]);
+    } else {
+      setTags(tags => tags.includes(tag) ? [] : [tag]);
+    }
   }
 
   // Fertig getippte Tags wandern aus dem Suchfeld zu den gewählten.

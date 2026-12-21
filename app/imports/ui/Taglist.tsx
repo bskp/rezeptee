@@ -5,9 +5,15 @@ import {markdownToAst} from "/imports/api/document";
 import {HIDDEN_TAGS, Rezepte} from "/imports/api/models/rezept";
 import {useFind} from "meteor/react-meteor-data";
 
+// Ohne Gross-/Kleinschreibung: userAgentData sagt «macOS», navigator.platform «MacIntel».
+const isApple = typeof navigator !== 'undefined'
+  && /mac|iphone|ipad|ipod/i.test(
+    (navigator as Navigator & {userAgentData?: {platform: string}}).userAgentData?.platform
+    ?? navigator.platform);
+
 interface TaglistProps {
   activeTags?: string[],
-  onToggle: (tag: string) => void
+  onToggle: (tag: string, add: boolean) => void
 }
 
 // Die Beschreibungen stehen im Rezept «Tags», als Liste mit «tag: Beschreibung».
@@ -35,11 +41,18 @@ export const Taglist = (props: TaglistProps) => {
 
   const tagInfo = useTagInfo();
 
+  // Zur Auswahl hinzufügen statt ersetzen: Shift überall, dazu die übliche
+  // Mehrfachauswahl-Taste der Plattform (⌘ auf Apple-Geräten, Ctrl sonst).
+  // Ctrl-Klick ist auf dem Mac ein Rechtsklick, darum dort nicht Ctrl.
+  function hasAddModifier(e: React.MouseEvent<HTMLAnchorElement>) {
+    return e.shiftKey || (isApple ? e.metaKey : e.ctrlKey);
+  }
+
   return <ul id="taglist" >
         {tags.map(tag => {
           const active = props.activeTags?.includes(tag) ? 'active' : undefined;
           return <li key={tag} className={active}>
-            <a onClick={() => props.onToggle(tag)}
+            <a onClick={(e) => props.onToggle(tag, hasAddModifier(e))}
                className={active}
                title={tagInfo[tag]}
                style={{'--tag-color': tagColor(tag)} as React.CSSProperties}
