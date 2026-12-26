@@ -1,5 +1,7 @@
 /**/node_modules/
 .idea
+.agents/skills/rezept
+/.claude/skills/rezept/
 /app/images/
 /backups
 .DS_Store

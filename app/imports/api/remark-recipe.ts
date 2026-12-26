@@ -8,11 +8,32 @@ import {Code, Paragraph, PhrasingContent, Text} from 'mdast'
 import {expandTypographicalFractions} from "./quantityHelpers";
 
 
+// Nach einem Zutatenblock darf eine Liste auch bei 3 weiterzählen. Micromark
+// behandelt den Block wie einen laufenden Absatz, und einen solchen unterbricht
+// nur eine Liste, die mit 1 beginnt: «3. Kneten» würde zu Fliesstext.
+// Das Konstrukt erkennt selber nichts, es löst nur diese Sperre. Danach kommt
+// das normale Listen-Konstrukt zum Zug.
+const listAfterIngredients = {
+  name: 'listAfterIngredients',
+  tokenize(_effects, _ok, nok) {
+    const flow = this.events.findLast(([, token]) => token.type === 'chunkFlow');
+    if (flow?.[1]._tokenizer?.currentConstruct?.name === 'codeIndented') {
+      this.interrupt = false;
+    }
+    return nok;
+  }
+}
+
+const CHAR_CODES_0_TO_9 = Array.from({length: 10}, (_, digit) => 48 + digit);
+
 const remarkRecipe: Plugin = function () {
   const data = this.data()
 
   // Disable ATX-Headers -- Hashes (#) are used for tags instead
   add('micromarkExtensions', {disable: {null: ['headingAtx']}})
+  add('micromarkExtensions', {
+    document: Object.fromEntries(CHAR_CODES_0_TO_9.map(code => [code, listAfterIngredients]))
+  })
 
   const transformer: Transformer = (tree) => {
     return map(tree, (node) => {
