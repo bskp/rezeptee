@@ -2,17 +2,13 @@ import {FileObj} from "meteor/ostrio:files";
 import {Meteor} from "meteor/meteor";
 import fs from "fs";
 import gm from "gm";
-import {fsStorage, Imgs} from "/imports/api/models/imgs";
+import {fsStorage, FULL_RECIPE, Imgs} from "/imports/api/models/imgs";
 
 const im = gm.subClass({ imageMagick: true });
 
-// Erhöhen, wenn sich an «full» etwas ändert: Der Server rechnet die
-// bestehenden Bilder dann beim nächsten Start neu.
-const FULL_RECIPE = 1;
-
 // Auf der Seite ist ein Bild höchstens 26em breit, gut 620px. Doppelt so viel
 // reicht auch für hochauflösende Bildschirme.
-const toFull = (i: gm.State) => i.quality(50).resize(1280, undefined, '>');
+const toFull = (i: gm.State) => i.quality(75).resize(1280, undefined, '>');
 const toThumbnail = (i: gm.State) => i.quality(90).resize(300, undefined, '>');
 
 // Dreht das Bild richtig herum und entfernt die Metadaten, darunter den Ort der

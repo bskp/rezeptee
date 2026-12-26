@@ -4,6 +4,11 @@ import {Meteor} from "meteor/meteor";
 // Local/dev: images are in a folder, Dockerized: on a volume
 export const fsStorage = Meteor.isDevelopment ? `${process.env.PWD}/images` : '/images';
 
+// Erhöhen, wenn sich an «full» etwas ändert: Der Server rechnet die
+// bestehenden Bilder dann beim nächsten Start neu. Die Nummer steht auch in der
+// Bildadresse, sonst zeigen Browser ein Jahr lang das alte Bild aus dem Cache.
+export const FULL_RECIPE = 2;
+
 export const Imgs = new FilesCollection({
   debug: false,
   storagePath: fsStorage,

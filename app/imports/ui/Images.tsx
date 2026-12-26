@@ -1,12 +1,12 @@
 import React, {useState} from "react";
 import {useSubscribe, useTracker} from "meteor/react-meteor-data";
 import classNames from "classnames";
-import {Imgs} from "/imports/api/models/imgs";
+import {FULL_RECIPE, Imgs} from "/imports/api/models/imgs";
 import {FileRef} from "meteor/ostrio:files";
 
 export function Image({id, alt}) {
   // @ts-ignore
-  const src = `${Imgs.downloadRoute}/imgs/${id}/full/${id}`;
+  const src = `${Imgs.downloadRoute}/imgs/${id}/full/${id}?v=${FULL_RECIPE}`;
   return <figure className="img">
     <img key={id} src={src} alt={alt}/>
     <figcaption>{alt}</figcaption>
